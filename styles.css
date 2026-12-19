@@ -238,7 +238,6 @@ a {
   width: 112px;
   height: 112px;
   object-fit: contain;
-  mix-blend-mode: lighten;
   filter: drop-shadow(0 0 28px rgba(255, 106, 19, 0.7));
   animation: crystal-pulse 1.4s ease-in-out infinite;
 }
@@ -553,7 +552,6 @@ button.slay-btn,
   width: 28px;
   height: 28px;
   object-fit: contain;
-  mix-blend-mode: lighten;
 }
 
 .header__aside {
@@ -934,9 +932,11 @@ main#app {
   filter: drop-shadow(0 0 24px rgba(255, 106, 19, 0.45));
 }
 
+.legends__emblem img,
 .legends__emblem svg {
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 
 .legends__title {
@@ -1146,7 +1146,7 @@ main#app {
   background: radial-gradient(circle at 50% 52%, rgba(255, 106, 19, 0.18) 0%, rgba(0, 0, 0, 0) 68%);
 }
 
-.nomination-card__visual::after {
+.nomination-card__visual:has(.nomination-card__cover)::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
@@ -1173,7 +1173,6 @@ main#app {
   width: 184px;
   height: 184px;
   object-fit: contain;
-  mix-blend-mode: lighten;
   filter: drop-shadow(0 0 22px rgba(255, 106, 19, 0.42));
   transition: transform 0.45s var(--ease-out-expo), filter 0.35s ease;
 }
@@ -1190,15 +1189,13 @@ main#app {
 .streamer-pick-card__visual .nomination-card__icon-img,
 .rank-img-wrap .nomination-card__icon-img,
 .faq__star {
-  mix-blend-mode: lighten;
   object-fit: contain;
 }
 
 .legends__stone img {
   width: 100%;
   height: auto;
-  mix-blend-mode: lighten;
-  opacity: 0.75;
+  opacity: 0.55;
 }
 
 .nomination-card__tag {
@@ -1260,11 +1257,17 @@ main#app {
 }
 
 .golden-ticket__emblem {
-  width: 84px;
-  height: 84px;
+  width: 96px;
+  height: 96px;
   margin: 0 auto 14px;
   filter: drop-shadow(0 0 26px rgba(255, 106, 19, 0.55));
   animation: golden-ticket-levitate 5.6s ease-in-out infinite;
+}
+
+.golden-ticket__emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .golden-ticket__title {

@@ -154,16 +154,16 @@ function app() {
    INLINE SVG ARTWORK (Crystals, Crowns, Stars, Arrows)
    ============================================================ */
 function svgCrown(variant = 'king') {
-  const file = variant === 'arrival' ? 'crystal-arrival.jpg' : variant === 'shame' ? 'crystal-shame.jpg' : 'crystal-king.jpg';
+  const file = variant === 'arrival' ? 'crystal-arrival.png' : variant === 'shame' ? 'crystal-shame.png' : 'crystal-king.png';
   return `<img class="nomination-card__icon-img" src="assets/${file}" alt="">`;
 }
 
 function svgGem() {
-  return `<img class="nomination-card__icon-img" src="assets/crystal-gem.jpg" alt="">`;
+  return `<img class="nomination-card__icon-img" src="assets/crystal-gem.png" alt="">`;
 }
 
 function svgStar() {
-  return `<img class="faq__star" src="assets/crystal-star.jpg" alt="" aria-hidden="true">`;
+  return `<img class="faq__star" src="assets/crystal-star.png" alt="" aria-hidden="true">`;
 }
 
 function svgArrow(dir = 'next') {
@@ -178,7 +178,7 @@ function svgArrow(dir = 'next') {
 }
 
 function svgStone() {
-  return `<img src="assets/crystal-shame.jpg" alt="">`;
+  return `<img src="assets/crystal-shame.png" alt="">`;
 }
 
 function gemBtn(label, attrs = '', cls = '') {
