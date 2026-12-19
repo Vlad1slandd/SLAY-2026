@@ -155,11 +155,11 @@ function app() {
    ============================================================ */
 function svgCrown(variant = 'king') {
   const file = variant === 'arrival' ? 'crystal-arrival.png' : variant === 'shame' ? 'crystal-shame.png' : 'crystal-king.png';
-  return `<img class="nomination-card__icon-img" src="assets/${file}" alt="">`;
+  return `<img class="nomination-card__icon-img crystal-float" src="assets/${file}" alt="">`;
 }
 
 function svgGem() {
-  return `<img class="nomination-card__icon-img" src="assets/crystal-gem.png" alt="">`;
+  return `<img class="nomination-card__icon-img crystal-spin" src="assets/crystal-gem.png" alt="">`;
 }
 
 function svgStar() {
@@ -412,11 +412,25 @@ function homePage() {
     }
   ];
 
+  const shards = [
+    { src: 'crystal-gem.png', left: '14%', top: '26%', size: 46, dur: 9.5, delay: 0, dx: 14, dy: -22, op: 0.55 },
+    { src: 'crystal-star.png', left: '82%', top: '22%', size: 40, dur: 11, delay: 1.2, dx: -16, dy: -18, op: 0.5 },
+    { src: 'crystal-gem.png', left: '22%', top: '58%', size: 34, dur: 8.2, delay: 0.7, dx: 12, dy: -26, op: 0.42 },
+    { src: 'crystal-star.png', left: '76%', top: '56%', size: 38, dur: 10.4, delay: 2.1, dx: -14, dy: -24, op: 0.48 }
+  ]
+    .map(
+      s =>
+        `<img class="hero__shard" src="assets/${s.src}" alt="" style="left:${s.left};top:${s.top};--shard-size:${s.size}px;--shard-dur:${s.dur}s;--shard-delay:${s.delay}s;--shard-dx:${s.dx}px;--shard-dy:${s.dy}px;--shard-op:${s.op}">`
+    )
+    .join('');
+
   app().innerHTML = `
     <section class="hero" aria-label="Главный экран">
       <div class="hero__media" aria-hidden="true">
         <img class="hero__bg-img" src="assets/hero-bg.jpg" alt="">
+        <div class="hero__aura-ring"></div>
         <div class="hero__scrim"></div>
+        ${shards}
         <div class="hero__embers">${embers}</div>
       </div>
       <div class="hero__content">
