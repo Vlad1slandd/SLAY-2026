@@ -154,61 +154,16 @@ function app() {
    INLINE SVG ARTWORK (Crystals, Crowns, Stars, Arrows)
    ============================================================ */
 function svgCrown(variant = 'king') {
-  const top = variant === 'shame' ? '#FF7552' : variant === 'arrival' ? '#FFB56B' : '#FF8A3D';
-  const bot = variant === 'shame' ? '#8C1D11' : variant === 'arrival' ? '#B94212' : '#B52B09';
-  const id = 'crown_' + variant + '_' + Math.random().toString(36).slice(2, 6);
-  if (variant === 'arrival') {
-    return `<svg class="nomination-card__icon-svg" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="${id}" x1="80" y1="16" x2="80" y2="144" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>
-      <polygon points="80,16 118,52 108,128 80,146 52,128 42,52" fill="url(#${id})" stroke="#FFD29D" stroke-width="1.5"/>
-      <polygon points="80,16 118,52 80,74" fill="#FFE0B5" fill-opacity="0.38"/>
-      <polygon points="80,16 42,52 80,74" fill="#FF6A13" fill-opacity="0.3"/>
-      <polygon points="80,74 108,128 80,146" fill="#460F04" fill-opacity="0.48"/>
-      <polygon points="24,84 42,64 46,118 28,124" fill="url(#${id})" opacity="0.88" stroke="#FFA861" stroke-width="1"/>
-      <polygon points="136,84 118,64 114,118 132,124" fill="url(#${id})" opacity="0.88" stroke="#FFA861" stroke-width="1"/>
-    </svg>`;
-  }
-  if (variant === 'shame') {
-    return `<svg class="nomination-card__icon-svg" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="${id}" x1="80" y1="20" x2="80" y2="142" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>
-      <polygon points="80,22 106,46 80,72 54,46" fill="url(#${id})" stroke="#FFB38A" stroke-width="1.4"/>
-      <polygon points="38,54 68,82 54,132 24,108" fill="url(#${id})" stroke="#FF9B6A" stroke-width="1.3"/>
-      <polygon points="122,54 92,82 106,132 136,108" fill="url(#${id})" stroke="#FF9B6A" stroke-width="1.3"/>
-      <polygon points="80,78 98,116 80,142 62,116" fill="#D93616" stroke="#FFBE94" stroke-width="1.3"/>
-    </svg>`;
-  }
-  return `<svg class="nomination-card__icon-svg" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs><linearGradient id="${id}" x1="80" y1="18" x2="80" y2="138" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>
-    <polygon points="80,18 98,48 80,76 62,48" fill="url(#${id})" stroke="#FFD29D" stroke-width="1.5"/>
-    <polygon points="28,46 58,72 64,114 26,114" fill="url(#${id})" stroke="#FFB277" stroke-width="1.3"/>
-    <polygon points="132,46 102,72 96,114 134,114" fill="url(#${id})" stroke="#FFB277" stroke-width="1.3"/>
-    <polygon points="56,64 80,82 104,64 98,114 62,114" fill="url(#${id})" stroke="#FFD29D" stroke-width="1.4"/>
-    <polygon points="26,120 76,120 76,138 38,138" fill="url(#${id})" stroke="#FFA45B" stroke-width="1.2"/>
-    <polygon points="134,120 84,120 84,138 122,138" fill="url(#${id})" stroke="#FFA45B" stroke-width="1.2"/>
-  </svg>`;
+  const file = variant === 'arrival' ? 'crystal-arrival.jpg' : variant === 'shame' ? 'crystal-shame.jpg' : 'crystal-king.jpg';
+  return `<img class="nomination-card__icon-img" src="assets/${file}" alt="">`;
 }
 
-function svgGem(idx = 0) {
-  const shapes = [
-    '<polygon points="80,20 122,56 104,132 56,132 38,56" fill="url(#g_id)" stroke="#FFB375" stroke-width="1.5"/><polygon points="80,20 122,56 80,78" fill="#FFD9AD" fill-opacity="0.35"/><polygon points="80,78 104,132 56,132" fill="#4E1004" fill-opacity="0.5"/>',
-    '<polygon points="80,18 110,60 142,80 110,100 80,142 50,100 18,80 50,60" fill="url(#g_id)" stroke="#FFB375" stroke-width="1.5"/><polygon points="80,44 102,80 80,116 58,80" fill="#FFE2B8" fill-opacity="0.28"/>',
-    '<polygon points="80,22 126,72 80,138 34,72" fill="url(#g_id)" stroke="#FFB375" stroke-width="1.5"/><polygon points="34,72 80,22 80,138" fill="#FFE0B5" fill-opacity="0.25"/>'
-  ];
-  const gid = 'gem_' + idx + '_' + Math.random().toString(36).slice(2, 6);
-  const body = shapes[idx % shapes.length].replaceAll('g_id', gid);
-  return `<svg class="nomination-card__icon-svg" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs><linearGradient id="${gid}" x1="80" y1="18" x2="80" y2="142" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF9B4D"/><stop offset="0.55" stop-color="#E44D18"/><stop offset="1" stop-color="#6B1605"/></linearGradient></defs>
-    ${body}
-  </svg>`;
+function svgGem() {
+  return `<img class="nomination-card__icon-img" src="assets/crystal-gem.jpg" alt="">`;
 }
 
 function svgStar() {
-  return `<svg class="faq__star" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <polygon points="24,3 29,19 45,24 29,29 24,45 19,29 3,24 19,19" fill="url(#faqStarG)" stroke="#FFB070" stroke-width="1.4"/>
-    <polygon points="24,3 29,19 24,24" fill="#FFE2BC" fill-opacity="0.5"/>
-    <polygon points="45,24 29,29 24,24" fill="#631504" fill-opacity="0.55"/>
-    <defs><linearGradient id="faqStarG" x1="24" y1="3" x2="24" y2="45" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF9E4F"/><stop offset="1" stop-color="#B82B09"/></linearGradient></defs>
-  </svg>`;
+  return `<img class="faq__star" src="assets/crystal-star.jpg" alt="" aria-hidden="true">`;
 }
 
 function svgArrow(dir = 'next') {
@@ -223,12 +178,7 @@ function svgArrow(dir = 'next') {
 }
 
 function svgStone() {
-  return `<svg viewBox="0 0 240 280" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <polygon points="95,12 152,58 188,136 218,214 146,262 42,226 18,142 54,66" fill="#160B06" stroke="#5A250C" stroke-width="1.5"/>
-    <polygon points="95,12 152,58 108,118 54,66" fill="#2A1208"/>
-    <polygon points="154,158 176,126 196,162 172,192" fill="#FF6A13" opacity="0.82"/>
-    <polygon points="176,126 196,162 172,160" fill="#FFC07D" opacity="0.7"/>
-  </svg>`;
+  return `<img src="assets/crystal-shame.jpg" alt="">`;
 }
 
 function gemBtn(label, attrs = '', cls = '') {
@@ -465,25 +415,8 @@ function homePage() {
   app().innerHTML = `
     <section class="hero" aria-label="Главный экран">
       <div class="hero__media" aria-hidden="true">
-        <svg class="hero__horizon" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" fill="none">
-          <path d="M0 640 L180 510 L350 585 L520 530 L720 600 L930 515 L1120 570 L1300 480 L1440 590 L1440 800 L0 800 Z" fill="#0B0402"/>
-          <path d="M0 710 L240 615 L480 680 L720 640 L990 675 L1240 595 L1440 670 L1440 800 L0 800 Z" fill="#040201"/>
-        </svg>
-        <svg class="hero__crystal-monument" viewBox="0 0 360 420" fill="none">
-          <defs>
-            <linearGradient id="heroCrys" x1="180" y1="22" x2="180" y2="392" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#FF9C4D"/>
-              <stop offset="0.45" stop-color="#EB440D"/>
-              <stop offset="1" stop-color="#4B0D03"/>
-            </linearGradient>
-          </defs>
-          <polygon points="180,22 222,95 206,332 180,392 154,332 138,95" fill="url(#heroCrys)" stroke="#FFBA7A" stroke-width="1.6"/>
-          <polygon points="180,22 222,95 180,145" fill="#FFE2BC" fill-opacity="0.42"/>
-          <polygon points="118,125 148,162 152,320 112,284" fill="url(#heroCrys)" opacity="0.88" stroke="#FF9B54" stroke-width="1.2"/>
-          <polygon points="242,125 212,162 208,320 248,284" fill="url(#heroCrys)" opacity="0.88" stroke="#FF9B54" stroke-width="1.2"/>
-          <polygon points="82,190 110,214 114,326 76,306" fill="url(#heroCrys)" opacity="0.7" stroke="#FF8338" stroke-width="1"/>
-          <polygon points="278,190 250,214 246,326 284,306" fill="url(#heroCrys)" opacity="0.7" stroke="#FF8338" stroke-width="1"/>
-        </svg>
+        <img class="hero__bg-img" src="assets/hero-bg.jpg" alt="">
+        <div class="hero__scrim"></div>
         <div class="hero__embers">${embers}</div>
       </div>
       <div class="hero__content">

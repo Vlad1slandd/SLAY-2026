@@ -235,9 +235,11 @@ a {
 }
 
 .preloader__crystal {
-  width: 78px;
-  height: 92px;
-  filter: drop-shadow(0 0 26px rgba(255, 106, 19, 0.65));
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+  filter: drop-shadow(0 0 28px rgba(255, 106, 19, 0.7));
   animation: crystal-pulse 1.4s ease-in-out infinite;
 }
 
@@ -538,15 +540,20 @@ button.slay-btn,
 }
 
 .header__logo-gem {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
-  filter: drop-shadow(0 0 8px rgba(255, 106, 19, 0.55));
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 8px rgba(255, 106, 19, 0.6));
 }
 
+.header__logo-gem img,
 .header__logo-gem svg {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  mix-blend-mode: lighten;
 }
 
 .header__aside {
@@ -723,31 +730,26 @@ main#app {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(255, 92, 18, 0.34) 0%, rgba(168, 40, 8, 0.18) 38%, rgba(0, 0, 0, 0) 74%),
-    radial-gradient(ellipse 90% 45% at 50% 100%, rgba(255, 106, 19, 0.18) 0%, rgba(0, 0, 0, 0) 70%),
-    #000000;
+  background: #000000;
 }
 
-.hero__horizon {
+.hero__bg-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.92;
-  transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0) scale(1.03);
+  object-fit: cover;
+  object-position: center 42%;
+  transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0) scale(1.05);
   transition: transform 0.2s linear;
 }
 
-.hero__crystal-monument {
+.hero__scrim {
   position: absolute;
-  left: 50%;
-  top: 43%;
-  width: min(410px, 66vw);
-  height: auto;
-  transform: translate(-50%, -50%) translate3d(calc(var(--parallax-x, 0px) * -0.5), calc(var(--parallax-y, 0px) * -0.6), 0);
-  filter: drop-shadow(0 0 42px rgba(255, 92, 18, 0.52));
-  animation: crystal-pulse 5.2s ease-in-out infinite;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 42%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.58) 72%, rgba(0, 0, 0, 0.88) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.12) 38%, rgba(0, 0, 0, 0.72) 78%, #000000 100%);
 }
 
 .hero__embers {
@@ -1166,16 +1168,37 @@ main#app {
   transform: scale(1.04);
 }
 
+.nomination-card__icon-img,
 .nomination-card__icon-svg {
-  width: 152px;
-  height: 152px;
+  width: 184px;
+  height: 184px;
+  object-fit: contain;
+  mix-blend-mode: lighten;
   filter: drop-shadow(0 0 22px rgba(255, 106, 19, 0.42));
   transition: transform 0.45s var(--ease-out-expo), filter 0.35s ease;
 }
 
+.nomination-card:hover .nomination-card__icon-img,
 .nomination-card:hover .nomination-card__icon-svg {
   transform: scale(1.06) translateY(-3px);
   filter: drop-shadow(0 0 30px rgba(255, 106, 19, 0.72));
+}
+
+.legends__emblem img,
+.golden-ticket__emblem img,
+.vote-nom-header__icon img,
+.streamer-pick-card__visual .nomination-card__icon-img,
+.rank-img-wrap .nomination-card__icon-img,
+.faq__star {
+  mix-blend-mode: lighten;
+  object-fit: contain;
+}
+
+.legends__stone img {
+  width: 100%;
+  height: auto;
+  mix-blend-mode: lighten;
+  opacity: 0.75;
 }
 
 .nomination-card__tag {
