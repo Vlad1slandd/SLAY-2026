@@ -1221,6 +1221,7 @@ main#app {
   position: relative;
   width: 100%;
   height: 220px;
+  padding: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1229,19 +1230,11 @@ main#app {
   background: radial-gradient(circle at 50% 52%, rgba(255, 106, 19, 0.18) 0%, rgba(0, 0, 0, 0) 68%);
 }
 
-.nomination-card__visual:has(.nomination-card__cover)::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 38%;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 48%, #000000 100%);
-}
-
 .nomination-card__cover {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
   object-position: center;
   transition: transform 0.55s var(--ease-out-expo);
@@ -1889,18 +1882,21 @@ main#app {
 .streamer-pick-card__visual {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
-  max-height: 270px;
+  height: clamp(220px, 24vw, 280px);
+  padding: 8px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 1px solid rgba(255, 106, 19, 0.22);
   background: radial-gradient(circle at 50% 45%, rgba(255, 106, 19, 0.14), #050302 74%);
 }
 
 .streamer-pick-card__photo {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
   object-position: center;
   transition: transform 0.45s var(--ease-out-expo);
@@ -1911,12 +1907,7 @@ main#app {
 }
 
 .streamer-pick-card__fade {
-  position: absolute;
-  inset: auto 0 0;
-  height: 36%;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.48) 46%, #000000 100%);
+  display: none;
 }
 
 .streamer-pick-card__body {
@@ -2012,28 +2003,24 @@ main#app {
 .rank-img-wrap {
   position: relative;
   width: 100%;
-  height: clamp(210px, 24vw, 310px);
+  height: clamp(240px, 28vw, 360px);
+  padding: 10px;
   background: radial-gradient(circle at 50% 45%, rgba(255, 106, 19, 0.12), #060403 75%);
   border: 1px solid rgba(255, 106, 19, 0.22);
   overflow: hidden;
-  display: grid;
-  place-items: center;
-}
-
-.rank-img-wrap::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 28%;
-  pointer-events: none;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .rank-img {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
   object-position: center;
+  display: block;
 }
 
 .rank-img--mini {
@@ -2472,6 +2459,9 @@ td:first-child {
     min-height: 48px;
     font-size: 14px;
     padding: 0 20px;
+  }
+  .rank-img-wrap {
+    height: clamp(230px, 66vw, 380px);
   }
 }
 
