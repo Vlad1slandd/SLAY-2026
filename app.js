@@ -178,7 +178,7 @@ function svgArrow(dir = 'next') {
 }
 
 function svgStone() {
-  return `<img src="assets/crystal-shame.png" alt="">`;
+  return `<img src="assets/crystal-gem.png" alt="">`;
 }
 
 function gemBtn(label, attrs = '', cls = '') {
