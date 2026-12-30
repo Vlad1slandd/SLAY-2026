@@ -554,8 +554,7 @@ function homePage() {
         <button type="button" class="footer__nav-link" onclick="go('login')">Вход</button>
       </nav>
       <div class="footer__meta">
-        <span>ОПГ AWARDS © 2026</span>
-        <span>Локальное голосование</span>
+        <span>Задизайнерено <strong class="footer__credit">"VLADISLAND.STUDIO"</strong></span>
       </div>
     </footer>
   `;
