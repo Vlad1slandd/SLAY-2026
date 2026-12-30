@@ -554,7 +554,7 @@ function homePage() {
         <button type="button" class="footer__nav-link" onclick="go('login')">Вход</button>
       </nav>
       <div class="footer__meta">
-        <span>Задизайнерено <strong class="footer__credit">"VLADISLAND.STUDIO"</strong></span>
+        <span>Задизайнерено <a class="footer__credit" href="https://vladisland.ru/" target="_blank" rel="noopener noreferrer">"VLADISLAND.STUDIO"</a></span>
       </div>
     </footer>
   `;

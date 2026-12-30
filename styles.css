@@ -1607,7 +1607,15 @@ main#app {
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.1em;
+  text-decoration: none;
   text-shadow: 0 0 14px rgba(255, 106, 19, 0.45);
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.footer__credit:hover,
+.footer__credit:focus-visible {
+  color: var(--white);
+  text-shadow: 0 0 18px rgba(255, 106, 19, 0.85);
 }
 
 /* ============================================================
