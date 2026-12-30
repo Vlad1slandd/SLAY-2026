@@ -274,17 +274,17 @@ function observeReveals() {
 const LEGEND_SLIDES = [
   {
     title: 'ОПГ AWARDS 2026',
-    desc: 'Ежегодная закрытая премия комьюнити: здесь фиксируются главные привозы, легендарные шутки, музыкальный вкус и звание <span class="legends__accent">МВП года</span>.',
+    desc: 'Ежегодная закрытая премия комьюнити: здесь фиксируются главные привозы, легендарные шутки, музыкальный вкус и герои этого года.',
     variant: 'king'
   },
   {
     title: 'ТРИ ОСОБЫЕ НАГРАДЫ',
-    desc: '<span class="legends__accent">Завоз года</span>, <span class="legends__accent">Позорник года</span> и <span class="legends__accent">Участник года</span> выбираются одним точным голосом и не влияют на общий балльный зачёт.',
+    desc: '<span class="legends__accent">Завоз года</span>, <span class="legends__accent">Позорник года</span> и <span class="legends__accent">Участник года</span> выбираются одним точным голосом.',
     variant: 'arrival'
   },
   {
     title: 'РЕЙТИНГ ПО МЕСТАМ',
-    desc: 'В остальных номинациях ты расставляешь кандидатов с первого места до последнего — каждый участник получает очки в таблицу <span class="legends__accent">МВП</span>.',
+    desc: 'В дополнительных номинациях ты расставляешь кандидатов с первого места до последнего — внутри каждой номинации формируется топ по очкам.',
     variant: 'shame'
   }
 ];
@@ -404,10 +404,9 @@ function homePage() {
       ]
     },
     {
-      q: 'Как определяется обладатель звания МВП года?',
+      q: 'Когда откроются итоги премии?',
       a: [
-        'Звание МВП года получает участник с наибольшей суммой очков, набранной только по обычным рейтинговым номинациям.',
-        'Итоги открываются для всех сразу после завершения голосования администратором.'
+        'Итоги по всем номинациям — победители главных наград и рейтинговые таблицы с очками в дополнительных номинациях — откроются сразу после завершения голосования администратором.'
       ]
     }
   ];
@@ -653,7 +652,7 @@ function categoryPage() {
   const special = isKeyCategory(c);
   const variant = isArrivalCategory(c) ? 'arrival' : isShameCategory(c) ? 'shame' : 'king';
   const intro = special
-    ? 'Это отдельная награда, она не влияет на общий зачёт и звание МВП. Выбери одного участника.'
+    ? 'Это отдельная ключевая награда. Выбери одного участника.'
     : 'Расставь номинантов от первого места до последнего. Каждый номинант получит очки согласно месту.';
 
   app().innerHTML = `
@@ -987,17 +986,6 @@ function categoryEditorPage() {
                          <label>Описание / контекст</label>
                          <textarea oninput="updateNominee('${n.id}','desc',this.value)">${esc(n.desc || '')}</textarea>
                        </div>
-                       ${
-                         isKeyCategory(c)
-                           ? ''
-                           : `<div class="field">
-                                <label>Участник, которому принадлежат очки</label>
-                                <select onchange="updateNominee('${n.id}','owner',this.value)">
-                                  <option value="">— Не привязывать —</option>
-                                  ${db.participants.map(name => `<option value="${esc(name)}" ${n.owner === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}
-                                </select>
-                              </div>`
-                       }
                        <div class="field">
                          <label>Картинка с компьютера</label>
                          <input type="file" accept="image/*" onchange="uploadNomineeImage('${n.id}',this)">
@@ -1182,8 +1170,6 @@ function resultsPage() {
   }
 
   syncParticipantCategory();
-  let totals = {};
-  db.participants.forEach(p => (totals[p] = 0));
 
   let cats = orderedCategories().map(c => {
     let scores = {};
@@ -1200,16 +1186,9 @@ function resultsPage() {
         });
       }
     });
-    if (!isKeyCategory(c)) {
-      c.nominees.forEach(n => {
-        if (n.owner && totals[n.owner] !== undefined) totals[n.owner] += scores[n.id];
-      });
-    }
     return { c, scores };
   });
 
-  const overall = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-  const mvp = overall[0] || ['—', 0];
   const keyOrder = [isParticipantCategory, isArrivalCategory, isShameCategory];
   const specialCats = cats
     .filter(x => isKeyCategory(x.c))
@@ -1243,7 +1222,7 @@ function resultsPage() {
                      (n, i) => `
                    <tr>
                      <td>${i + 1}</td>
-                     <td>${esc(n.name)}${n.owner ? ' · ' + esc(n.owner) : ''}</td>
+                     <td>${esc(n.name)}</td>
                      <td>${formatPoints(scores[n.id])}</td>
                    </tr>`
                    )
@@ -1258,36 +1237,6 @@ function resultsPage() {
     <div class="view-wrap page-enter">
       ${header('Итоги церемонии', 'Победители 2026')}
       <section class="special-winners-section">${specialCats.map((item, i) => winnerCard(item, i === 0)).join('')}</section>
-
-      <div class="slay-frame panel mvp-panel" data-reveal>
-        <div class="eyebrow">Главное звание по очкам</div>
-        <h2 style="margin-top:8px">МВП года</h2>
-        <div class="mvp-name">${esc(mvp[0])}</div>
-        <div class="mvp-score">${formatPoints(mvp[1])} очков</div>
-        <p class="tiny">Звание получает участник с наибольшим суммарным количеством очков только по обычным рейтинговым номинациям.</p>
-      </div>
-
-      <div class="panel" data-reveal>
-        <h2>Рейтинг участников по очкам</h2>
-        <table>
-          <thead><tr><th>Место</th><th>Участник</th><th>Очки</th><th>Звание</th></tr></thead>
-          <tbody>
-            ${overall
-              .map(
-                ([n, s], i) => `
-              <tr>
-                <td>${i + 1}</td>
-                <td class="${i === 0 ? 'winner' : ''}">${esc(n)}</td>
-                <td>${formatPoints(s)}</td>
-                <td>${i === 0 ? '<strong class="winner">МВП года</strong>' : '—'}</td>
-              </tr>`
-              )
-              .join('')}
-          </tbody>
-        </table>
-        <p class="tiny" style="margin-top:12px">В рейтинг входят только обычные номинации с начислением очков. Три ключевые награды в общий зачёт не входят.</p>
-      </div>
-
       ${resultTables}
     </div>`;
 
