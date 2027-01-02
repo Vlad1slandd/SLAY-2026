@@ -1522,7 +1522,7 @@ async function initApp() {
     try {
       const res = await Promise.race([
         apiCall('public', currentUser ? { user: currentUser } : null, 'GET'),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000))
       ]);
       if (res?.ok && res.data) {
         serverMode = true;

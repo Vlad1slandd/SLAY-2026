@@ -78,6 +78,8 @@ function defaultDb(): array {
 }
 
 function respond(int $code, array $payload): void {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     http_response_code($code);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
@@ -145,6 +147,67 @@ function withDb(string $dbFile, bool $write, callable $fn) {
     return $result;
 }
 
+function imgRef(string $dataUri, array $params): string {
+    if (!preg_match('#^data:image/(?:png|jpeg|jpg|webp|gif);base64,#', $dataUri)) {
+        return $dataUri;
+    }
+    return 'api.php?' . http_build_query($params + ['h' => substr(md5($dataUri), 0, 8)]);
+}
+
+function stripPublicImages(array $categories): array {
+    foreach ($categories as &$c) {
+        $cid = (string)($c['id'] ?? '');
+        if (!empty($c['cover']) && is_string($c['cover'])) {
+            $c['cover'] = imgRef($c['cover'], ['action' => 'img', 'cat' => $cid]);
+        }
+        if (!empty($c['nominees']) && is_array($c['nominees'])) {
+            foreach ($c['nominees'] as &$n) {
+                $nid = (string)($n['id'] ?? '');
+                if (!empty($n['image']) && is_string($n['image'])) {
+                    $n['image'] = imgRef($n['image'], ['action' => 'img', 'cat' => $cid, 'nom' => $nid]);
+                }
+            }
+            unset($n);
+        }
+    }
+    unset($c);
+    return array_values($categories);
+}
+
+function restoreDataUriImages(array $newCats, array $oldCats): array {
+    $oldCovers = [];
+    $oldNomImgs = [];
+    foreach ($oldCats as $oc) {
+        $cid = (string)($oc['id'] ?? '');
+        if ($cid !== '' && !empty($oc['cover']) && is_string($oc['cover'])) {
+            $oldCovers[$cid] = $oc['cover'];
+        }
+        foreach (($oc['nominees'] ?? []) as $on) {
+            $nid = (string)($on['id'] ?? '');
+            if ($cid !== '' && $nid !== '' && !empty($on['image']) && is_string($on['image'])) {
+                $oldNomImgs[$cid . "\0" . $nid] = $on['image'];
+            }
+        }
+    }
+    foreach ($newCats as &$c) {
+        $cid = (string)($c['id'] ?? '');
+        if (isset($c['cover']) && is_string($c['cover']) && strpos($c['cover'], 'api.php?action=img') === 0) {
+            $c['cover'] = $oldCovers[$cid] ?? '';
+        }
+        if (!empty($c['nominees']) && is_array($c['nominees'])) {
+            foreach ($c['nominees'] as &$n) {
+                $nid = (string)($n['id'] ?? '');
+                if (isset($n['image']) && is_string($n['image']) && strpos($n['image'], 'api.php?action=img') === 0) {
+                    $n['image'] = $oldNomImgs[$cid . "\0" . $nid] ?? '';
+                }
+            }
+            unset($n);
+        }
+    }
+    unset($c);
+    return array_values($newCats);
+}
+
 function publicView(array $db, string $user = ''): array {
     $closed = ($db['status'] === 'closed');
     $votedNames = array_keys($db['votes']);
@@ -155,7 +218,7 @@ function publicView(array $db, string $user = ''): array {
     return [
         'participants' => array_values($db['participants']),
         'status' => $db['status'],
-        'categories' => array_values($db['categories']),
+        'categories' => stripPublicImages($db['categories']),
         'votedNames' => array_values($votedNames),
         'votedCount' => count($votedNames),
         'myVotes' => $userVotes ?: new stdClass(),
@@ -176,6 +239,41 @@ function adminView(array $db): array {
 
 $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+if ($method === 'GET' && $action === 'img') {
+    $catId = trim((string)($_GET['cat'] ?? ''));
+    $nomId = trim((string)($_GET['nom'] ?? ''));
+    $raw = withDb($dbFile, false, function (array $db) use ($catId, $nomId) {
+        foreach ($db['categories'] as $c) {
+            if ((string)($c['id'] ?? '') !== $catId) {
+                continue;
+            }
+            if ($nomId === '') {
+                return (string)($c['cover'] ?? '');
+            }
+            foreach (($c['nominees'] ?? []) as $n) {
+                if ((string)($n['id'] ?? '') === $nomId) {
+                    return (string)($n['image'] ?? '');
+                }
+            }
+            return '';
+        }
+        return '';
+    });
+    if (!preg_match('#^data:(image/(?:png|jpeg|jpg|webp|gif));base64,(.+)$#s', $raw, $m)) {
+        respond(404, ['ok' => false, 'error' => 'Изображение не найдено']);
+    }
+    $bytes = base64_decode($m[2], true);
+    if ($bytes === false) {
+        respond(404, ['ok' => false, 'error' => 'Некорректное изображение']);
+    }
+    $mime = ($m[1] === 'image/jpg') ? 'image/jpeg' : $m[1];
+    header('Content-Type: ' . $mime);
+    header('Cache-Control: public, max-age=31536000, immutable');
+    header('Content-Length: ' . strlen($bytes));
+    echo $bytes;
+    exit;
+}
 
 if ($method === 'GET' && ($action === '' || $action === 'public')) {
     $user = trim((string)($_GET['user'] ?? ''));
@@ -259,7 +357,7 @@ if ($action === 'admin_save') {
             $db['participants'] = array_values(array_filter(array_map(fn($x) => trim((string)$x), $body['participants']), fn($x) => $x !== ''));
         }
         if (isset($body['categories']) && is_array($body['categories'])) {
-            $db['categories'] = array_values($body['categories']);
+            $db['categories'] = restoreDataUriImages($body['categories'], $db['categories']);
         }
         if (isset($body['status']) && in_array($body['status'], ['open', 'closed'], true)) {
             $db['status'] = $body['status'];
@@ -289,7 +387,7 @@ if ($action === 'admin_import') {
             $db['participants'] = array_values(array_filter(array_map(fn($x) => trim((string)$x), $imported['participants']), fn($x) => $x !== ''));
         }
         if (isset($imported['categories']) && is_array($imported['categories'])) {
-            $db['categories'] = array_values($imported['categories']);
+            $db['categories'] = restoreDataUriImages($imported['categories'], $db['categories']);
         }
         if (isset($imported['status']) && in_array($imported['status'], ['open', 'closed'], true)) {
             $db['status'] = $imported['status'];
