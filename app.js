@@ -60,6 +60,9 @@ const DEFAULT = {
 let db = load();
 let currentUser = null;
 let isAdmin = false;
+let adminPassSession = '';
+let serverMode = false;
+let votedNames = [];
 let page = 'home';
 let activeCat = null;
 let ranking = [];
@@ -74,7 +77,77 @@ function load() {
   }
 }
 function save() {
-  localStorage.setItem(KEY, JSON.stringify(db));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(db));
+  } catch {}
+}
+function hasUserVoted(name) {
+  if (!name) return false;
+  if (serverMode) return votedNames.includes(name) || !!(db.votes[name] && Object.keys(db.votes[name]).length);
+  return !!(db.votes[name] && Object.keys(db.votes[name]).length);
+}
+function totalVotersCount() {
+  if (serverMode) return votedNames.length;
+  return Object.keys(db.votes || {}).length;
+}
+async function apiCall(action, payload = null, method = 'POST') {
+  let url = 'api.php?action=' + encodeURIComponent(action);
+  if (method === 'GET' && payload && payload.user) {
+    url += '&user=' + encodeURIComponent(payload.user);
+  }
+  const opts = { method, cache: 'no-store' };
+  if (method === 'POST') {
+    opts.headers = { 'Content-Type': 'application/json' };
+    opts.body = JSON.stringify(payload || {});
+  }
+  const resp = await fetch(url, opts);
+  const text = await resp.text();
+  let json = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error('Сервер вернул некорректный ответ');
+  }
+  if (!resp.ok || !json?.ok) {
+    throw new Error(json?.error || `Ошибка сервера (${resp.status})`);
+  }
+  return json;
+}
+function applyServerData(data, user = '') {
+  if (!data) return;
+  if (Array.isArray(data.participants)) db.participants = data.participants;
+  if (typeof data.status === 'string') db.status = data.status;
+  if (Array.isArray(data.categories)) db.categories = data.categories;
+  if (Array.isArray(data.votedNames)) votedNames = data.votedNames;
+  if (data.votes && typeof data.votes === 'object' && Object.keys(data.votes).length > 0) {
+    db.votes = data.votes;
+  } else if (data.status === 'closed' || isAdmin) {
+    db.votes = data.votes && typeof data.votes === 'object' ? data.votes : {};
+  } else if (user) {
+    if (!db.votes || typeof db.votes !== 'object') db.votes = {};
+    if (data.myVotes && typeof data.myVotes === 'object' && Object.keys(data.myVotes).length > 0) {
+      db.votes[user] = data.myVotes;
+    } else {
+      delete db.votes[user];
+    }
+  } else {
+    db.votes = {};
+  }
+  syncParticipantCategory();
+}
+async function adminSave(patch) {
+  if (!serverMode) {
+    save();
+    return true;
+  }
+  try {
+    const res = await apiCall('admin_save', { password: adminPassSession, ...patch });
+    applyServerData(res.data);
+    return true;
+  } catch (err) {
+    alert(err.message || 'Не удалось сохранить изменения на сервере');
+    return false;
+  }
 }
 function isArrivalCategory(c) {
   return c?.id === 'arrival' || String(c?.name || '').trim().toLowerCase() === 'завоз года';
@@ -141,7 +214,7 @@ const shameCategory = db.categories.find(isShameCategory);
 if (shameCategory && shameCategory.desc === 'Здесь места начисляют штрафные очки.') {
   shameCategory.desc = 'Кому достанется сомнительная честь стать Позорником года?';
 }
-save();
+if (localStorage.getItem(KEY)) save();
 
 function esc(s = '') {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -224,7 +297,23 @@ function toggleDrawer() {
 function go(p, anchor = '') {
   closeDrawer();
   page = p;
+  async function initApp() {
   render();
+  if (location.protocol === 'file:') return;
+  try {
+    const res = await apiCall('public', currentUser ? { user: currentUser } : null, 'GET');
+    if (res?.ok && res.data) {
+      serverMode = true;
+      applyServerData(res.data, currentUser || '');
+      if (page === 'home' || page === 'results') render();
+    }
+  } catch {
+    // Fallback to localStorage on static hosts (GitHub Pages / file://)
+    serverMode = false;
+  }
+}
+
+initApp();
   if (anchor) {
     requestAnimationFrame(() => {
       document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth' });
@@ -350,11 +439,11 @@ function toggleFaq(btn) {
    HOME PAGE
    ============================================================ */
 function homePage() {
-  const voted = !!(currentUser && db.votes[currentUser]);
+  const voted = hasUserVoted(currentUser);
   const ordered = orderedCategories();
   const keyCats = ordered.filter(isKeyCategory);
   const regularCats = ordered.filter(c => !isKeyCategory(c));
-  const totalVoters = Object.keys(db.votes).length;
+  const totalVoters = totalVotersCount();
   const totalParticipants = Math.max(1, db.participants.length);
   const pct = Math.round((100 * totalVoters) / totalParticipants);
 
@@ -598,18 +687,41 @@ function showLoginTab(mode) {
          ${gemBtn('Продолжить →', 'onclick="participantLogin()" style="width:100%;margin-top:6px"')}`
       : `<div class="field"><label>Пароль администратора</label><input id="adminPass" type="password" placeholder="Введи пароль" onkeydown="if(event.key==='Enter')adminLogin()"></div>
          ${gemBtn('Войти в админку →', 'onclick="adminLogin()" style="width:100%;margin-top:6px"')}
-         <p class="tiny" style="margin-top:14px">В этой локальной демоверсии пароль хранится в браузере. Для опубликованного сайта нужна серверная проверка.</p>`;
+         <p class="tiny" style="margin-top:14px">${serverMode ? 'Подключено к серверу: все настройки и голоса сохраняются на хостинге.' : 'Локальный режим без сервера: данные хранятся в этом браузере.'}</p>`;
 }
 
-function participantLogin() {
+async function participantLogin() {
   currentUser = document.getElementById('who').value;
   isAdmin = false;
+  if (serverMode) {
+    try {
+      const res = await apiCall('public', { user: currentUser }, 'GET');
+      applyServerData(res.data, currentUser);
+    } catch {}
+  }
   go('home');
 }
 
-function adminLogin() {
+async function adminLogin() {
   const input = document.getElementById('adminPass');
-  if (input.value !== db.adminPassword) {
+  const pass = input.value;
+  if (serverMode) {
+    try {
+      const res = await apiCall('admin_login', { password: pass });
+      adminPassSession = pass;
+      isAdmin = true;
+      currentUser = null;
+      applyServerData(res.data);
+      go('admin');
+      return;
+    } catch {
+      input.classList.remove('is-invalid');
+      void input.offsetWidth;
+      input.classList.add('is-invalid');
+      return alert('Неверный пароль');
+    }
+  }
+  if (pass !== db.adminPassword) {
     input.classList.remove('is-invalid');
     void input.offsetWidth;
     input.classList.add('is-invalid');
@@ -670,7 +782,7 @@ function categoryPage() {
           ${special ? c.nominees.map(n => specialNomineeHtml(n)).join('') : ranking.map((id, i) => rankHtml(c, id, i)).join('')}
         </div>
         <div class="actions">
-          ${gemBtn('Сохранить выбор', 'onclick="saveCategory()"')}
+          ${gemBtn('Сохранить выбор', 'id="saveVoteBtn" onclick="saveCategory()"')}
           ${gemBtn('Отмена', 'onclick="go(\'home\')"', 'button-gem--stone')}
         </div>
       </div>
@@ -748,8 +860,24 @@ function moveRank(i, d) {
   }
 }
 
-function saveCategory() {
+async function saveCategory() {
   if (db.status !== 'open') return alert('Голосование закрыто');
+  if (serverMode) {
+    const btn = document.getElementById('saveVoteBtn');
+    const txt = btn?.querySelector('.button-gem__text');
+    if (btn) btn.disabled = true;
+    if (txt) txt.textContent = 'Сохранение...';
+    try {
+      const res = await apiCall('vote', { user: currentUser, categoryId: activeCat, ranking: [...ranking] });
+      applyServerData(res.data, currentUser);
+      go('home');
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      if (txt) txt.textContent = 'Сохранить выбор';
+      alert(err.message || 'Не удалось сохранить голос');
+    }
+    return;
+  }
   db.votes[currentUser] ??= {};
   db.votes[currentUser][activeCat] = [...ranking];
   save();
@@ -779,10 +907,12 @@ function adminPage() {
     go('login');
     return;
   }
-  const count = Object.keys(db.votes).length;
+  const count = totalVotersCount();
+  const hasLocalDraft = !!localStorage.getItem(KEY);
   app().innerHTML = `
     <div class="view-wrap page-enter">
       ${header('Панель администратора', 'Закулисье премии')}
+      <div class="notice">${serverMode ? 'Сервер подключён: участники голосуют со своих устройств, все голоса и настройки сохраняются на хостинге.' : 'Локальный режим: сервер api.php недоступен, данные сохраняются только в этом браузере.'}</div>
       <div class="stat-grid">
         <div class="stat"><strong>${db.participants.length}</strong><span>Участников в списке</span></div>
         <div class="stat"><strong>${db.categories.length}</strong><span>Номинаций</span></div>
@@ -800,16 +930,16 @@ function adminPage() {
             .map(
               n => `
             <div class="rank-item rank-item--row">
-              <div class="rank-img--mini">${db.votes[n] ? '✓' : '…'}</div>
+              <div class="rank-img--mini">${hasUserVoted(n) ? '✓' : '…'}</div>
               <div class="rank-info">
                 <b>${esc(n)}</b>
-                <small>${db.votes[n] ? 'Голос сохранён' : 'Ещё не голосовал'}</small>
+                <small>${hasUserVoted(n) ? 'Голос сохранён' : 'Ещё не голосовал'}</small>
               </div>
             </div>`
             )
             .join('')}
         </div>
-        <div class="notice" style="margin-top:16px;margin-bottom:0">Админка показывает только факт голосования и имена. Промежуточные баллы в этой демоверсии не выводятся.</div>
+        <div class="notice" style="margin-top:16px;margin-bottom:0">Админка показывает только факт голосования и имена. Промежуточные баллы скрыты до предпросмотра или завершения голосования.</div>
       </div>
 
       <div class="panel">
@@ -850,22 +980,39 @@ function adminPage() {
           ${gemBtn('Сбросить все голоса', 'onclick="resetVotes()"', 'button-gem--danger button-gem--sm')}
           ${gemBtn('Предпросмотр результатов', 'onclick="go(\'results\')"', 'button-gem--stone button-gem--sm')}
         </div>
-        <p class="tiny" style="margin-top:12px">Сброс необратим в этой демоверсии. Сначала убедись, что это тестовые голоса.</p>
+        <p class="tiny" style="margin-top:12px">Сброс необратим. После завершения голосования итоги увидят все участники.</p>
       </div>
 
       <div class="panel">
-        <h3>Пароль админа (демо)</h3>
+        <h3>Перенос данных и бэкап (JSON)</h3>
+        <p class="tiny" style="margin-bottom:12px">Если номинации заполнялись заранее в браузере, их можно скачать в JSON-файл или одним нажатием загрузить на сервер.</p>
+        <div class="row">
+          ${gemBtn('Скачать базу (JSON)', 'onclick="exportDbJson()"', 'button-gem--stone button-gem--sm')}
+          ${serverMode && hasLocalDraft ? gemBtn('Перенести из этого браузера на сервер', 'onclick="importFromLocalStorage()"', 'button-gem--sm') : ''}
+        </div>
+        ${
+          serverMode
+            ? `<div class="field" style="margin-top:14px">
+                 <label>Загрузить базу из JSON-файла на сервер</label>
+                 <input type="file" accept=".json,application/json" onchange="importDbFile(this)">
+               </div>`
+            : ''
+        }
+      </div>
+
+      <div class="panel">
+        <h3>Пароль админа</h3>
         <div class="field"><input id="newPass" type="password" placeholder="Новый пароль"></div>
         ${gemBtn('Изменить пароль', 'onclick="changePass()"', 'button-gem--stone button-gem--sm')}
       </div>
 
       <div class="actions">
-        ${gemBtn('Выйти из админки', 'onclick="isAdmin=false;go(\'home\')"', 'button-gem--stone')}
+        ${gemBtn('Выйти из админки', 'onclick="isAdmin=false;adminPassSession=\'\';go(\'home\')"', 'button-gem--stone')}
       </div>
     </div>`;
 }
 
-function saveParticipants() {
+async function saveParticipants() {
   const arr = document
     .getElementById('participants')
     .value.split('\n')
@@ -874,14 +1021,14 @@ function saveParticipants() {
   if (!arr.length) return alert('Добавь хотя бы одного участника');
   db.participants = arr;
   syncParticipantCategory();
-  save();
+  await adminSave({ participants: db.participants, categories: db.categories });
   adminPage();
 }
-function addCategory() {
+async function addCategory() {
   const c = { id: 'cat' + Date.now(), name: 'Новая номинация', desc: 'Описание номинации', negative: false, cover: '', nominees: [] };
   db.categories.push(c);
   activeCat = c.id;
-  save();
+  await adminSave({ categories: db.categories });
   go('editor');
 }
 function editCategory(id) {
@@ -1012,8 +1159,8 @@ function categoryEditorPage() {
       </section>
 
       <div class="editor-sticky-actions">
-        <span class="tiny">Изменения сохраняются в этом браузере.</span>
-        ${gemBtn('Сохранить и вернуться в админку', 'onclick="saveEditorAndBack()"', 'button-gem--sm')}
+        <span class="tiny">${serverMode ? 'Нажми «Сохранить», чтобы записать изменения на сервер.' : 'Изменения сохраняются в этом браузере.'}</span>
+        ${gemBtn('Сохранить и вернуться в админку', 'id="saveEditorBtn" onclick="saveEditorAndBack()"', 'button-gem--sm')}
       </div>
     </div>`;
 }
@@ -1079,9 +1226,17 @@ function removeNominee(id) {
   save();
   categoryEditorPage();
 }
-function saveEditorAndBack() {
-  save();
-  go('admin');
+async function saveEditorAndBack() {
+  const btn = document.getElementById('saveEditorBtn');
+  const txt = btn?.querySelector('.button-gem__text');
+  if (btn) btn.disabled = true;
+  if (txt) txt.textContent = 'Сохранение...';
+  const ok = await adminSave({ categories: db.categories });
+  if (ok) go('admin');
+  else {
+    if (btn) btn.disabled = false;
+    if (txt) txt.textContent = 'Сохранить и вернуться в админку';
+  }
 }
 function compressImage(file, callback) {
   if (!file || !file.type.startsWith('image/')) return alert('Выбери файл изображения');
@@ -1122,33 +1277,91 @@ function removeNomineeImage(id) {
   updateNominee(id, 'image', '');
   categoryEditorPage();
 }
-function deleteCategory(id) {
+async function deleteCategory(id) {
   const target = db.categories.find(c => c.id === id);
   if (isKeyCategory(target)) return alert('Это одна из трёх ключевых номинаций — её нельзя удалить.');
   if (!confirm('Удалить номинацию?')) return;
   db.categories = db.categories.filter(c => c.id !== id);
   Object.values(db.votes).forEach(v => delete v[id]);
-  save();
+  await adminSave({ categories: db.categories });
   adminPage();
 }
-function toggleClose() {
+async function toggleClose() {
   db.status = db.status === 'open' ? 'closed' : 'open';
-  save();
+  await adminSave({ status: db.status });
   adminPage();
 }
-function resetVotes() {
+async function resetVotes() {
   if (!confirm('Точно удалить все голоса?')) return;
   db.votes = {};
-  save();
+  votedNames = [];
+  await adminSave({ resetVotes: true });
   adminPage();
 }
-function changePass() {
+async function changePass() {
   const p = document.getElementById('newPass').value;
   if (!p) return alert('Введи пароль');
+  if (serverMode) {
+    const ok = await adminSave({ newPassword: p });
+    if (ok) {
+      adminPassSession = p;
+      alert('Пароль обновлён на сервере');
+    }
+    adminPage();
+    return;
+  }
   db.adminPassword = p;
   save();
   alert('Пароль изменён только в этом браузере');
   adminPage();
+}
+function exportDbJson() {
+  const payload = { ...db };
+  if (serverMode) delete payload.adminPassword;
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'opg-awards-backup.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+async function importPayloadToServer(parsed) {
+  if (!parsed || !Array.isArray(parsed.categories) || !Array.isArray(parsed.participants)) {
+    return alert('Некорректный формат базы данных');
+  }
+  try {
+    const res = await apiCall('admin_import', { password: adminPassSession, db: parsed });
+    applyServerData(res.data);
+    alert('База успешно загружена на сервер!');
+    adminPage();
+  } catch (err) {
+    alert(err.message || 'Не удалось загрузить базу на сервер');
+  }
+}
+async function importFromLocalStorage() {
+  if (!confirm('Перенести номинации и участников из памяти этого браузера на сервер? Текущая база на сервере будет заменена.')) return;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return alert('В памяти этого браузера нет сохранённых данных');
+    await importPayloadToServer(JSON.parse(raw));
+  } catch {
+    alert('Не удалось прочитать данные из localStorage');
+  }
+}
+function importDbFile(input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!confirm('Заменить текущую базу на сервере данными из файла?')) return;
+      await importPayloadToServer(parsed);
+    } catch {
+      alert('Файл не является корректным JSON');
+    }
+  };
+  reader.readAsText(file);
 }
 
 /* ============================================================
@@ -1320,7 +1533,23 @@ window.addEventListener(
   { passive: true }
 );
 
-render();
+async function initApp() {
+  render();
+  if (location.protocol === 'file:') return;
+  try {
+    const res = await apiCall('public', currentUser ? { user: currentUser } : null, 'GET');
+    if (res?.ok && res.data) {
+      serverMode = true;
+      applyServerData(res.data, currentUser || '');
+      if (page === 'home' || page === 'results') render();
+    }
+  } catch {
+    // Fallback to localStorage on static hosts (GitHub Pages / file://)
+    serverMode = false;
+  }
+}
+
+initApp();
 
 // Fast SLAY-style crystal preloader dismissal
 function dismissPreloader() {
