@@ -668,7 +668,8 @@ function showLoginTab(mode) {
   document.getElementById('loginForm').innerHTML =
     mode === 'participant'
       ? `<div class="field"><label>Твоё имя</label><select id="who">${db.participants.map(n => `<option ${currentUser === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-         ${gemBtn('Продолжить →', 'onclick="participantLogin()" style="width:100%;margin-top:6px"')}`
+         ${gemBtn('Продолжить →', 'onclick="participantLogin()" style="width:100%;margin-top:6px"')}
+         ${!serverMode && location.protocol !== 'file:' ? '<p class="tiny" style="margin-top:12px;color:#ff947a">Нет ответа от сервера — показан локальный список. <button type="button" class="back-link" onclick="initApp()" style="display:inline;margin-left:6px">Обновить</button></p>' : ''}`
       : `<div class="field"><label>Пароль администратора</label><input id="adminPass" type="password" placeholder="Введи пароль" onkeydown="if(event.key==='Enter')adminLogin()"></div>
          ${gemBtn('Войти в админку →', 'onclick="adminLogin()" style="width:100%;margin-top:6px"')}
          <p class="tiny" style="margin-top:14px">${serverMode ? 'Подключено к серверу: все настройки и голоса сохраняются на хостинге.' : 'Локальный режим без сервера: данные хранятся в этом браузере.'}</p>`;
@@ -942,14 +943,14 @@ function adminPage() {
           ${orderedCategories()
             .map(
               c => `
-            <div class="rank-item rank-item--row">
+            <div class="rank-item rank-item--row admin-cat-row">
               <div class="rank-info">
                 <b>${esc(c.name)}</b>
                 <small>${c.nominees.length} номинантов · ${isKeyCategory(c) ? 'отдельная награда' : c.negative ? 'штрафная' : 'обычная'}</small>
               </div>
-              <div class="row">
-                ${gemBtn('Редактировать', `onclick="editCategory('${c.id}')"`, 'button-gem--stone button-gem--sm')}
-                ${gemBtn('×', `${isKeyCategory(c) ? 'disabled' : ''} onclick="deleteCategory('${c.id}')" style="min-width:48px;padding:0 14px"`, 'button-gem--danger button-gem--sm')}
+              <div class="row admin-cat-actions">
+                ${gemBtn('Редактировать', `onclick="editCategory('${c.id}')"`, 'button-gem--stone button-gem--sm admin-cat-edit')}
+                ${gemBtn('×', `${isKeyCategory(c) ? 'disabled' : ''} onclick="deleteCategory('${c.id}')" aria-label="Удалить номинацию"`, 'button-gem--danger button-gem--sm admin-cat-del')}
               </div>
             </div>`
             )

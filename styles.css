@@ -2253,6 +2253,16 @@ td:first-child {
   gap: 14px;
 }
 
+.admin-cat-actions {
+  flex-shrink: 0;
+}
+
+.admin-cat-del {
+  min-width: 48px;
+  padding: 0 14px;
+  flex: 0 0 auto;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
@@ -2439,16 +2449,112 @@ td:first-child {
   .editor-sticky-actions {
     flex-direction: column;
     align-items: stretch;
+    padding: 12px 14px;
+    text-align: center;
   }
   .editor-sticky-actions .slay-btn {
     width: 100%;
   }
-  .button-gem,
-  .slay-btn {
+  .button-gem:not(.button-gem--sm),
+  .slay-btn:not(.small-btn):not(.button-gem--sm) {
     min-width: 190px;
     min-height: 48px;
     font-size: 14px;
     padding: 0 20px;
+  }
+  .button-gem--sm,
+  .slay-btn.small-btn {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 13px;
+    max-width: 100%;
+  }
+  .admin-cat-del {
+    min-width: 48px;
+    padding: 0 14px;
+  }
+  .view-wrap {
+    width: min(1220px, 94vw);
+    padding: 20px 0 64px;
+  }
+  .panel {
+    padding: 16px 14px;
+    margin: 14px 0;
+    overflow-x: clip;
+  }
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stat {
+    padding: 14px 12px;
+    min-width: 0;
+  }
+  .stat strong {
+    font-size: clamp(22px, 6.2vw, 28px);
+    overflow-wrap: anywhere;
+  }
+  .stat span {
+    font-size: 11px;
+  }
+  .grid,
+  .preview-nominees {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .admin-cat-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .admin-cat-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .admin-cat-edit {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .panel > .row:not(.between) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .panel > .row:not(.between) .slay-btn,
+  .panel > .actions .slay-btn {
+    width: 100%;
+  }
+  .nominee-editor {
+    padding: 14px 12px;
+  }
+  .editor-form input[type="file"],
+  .panel input[type="file"] {
+    max-width: 100%;
+    width: 100%;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .auth {
+    padding: 24px 16px;
+    margin: 18px auto;
+  }
+  .tabs {
+    gap: 8px;
+  }
+  table {
+    font-size: 13px;
+  }
+  th,
+  td {
+    padding: 10px 6px;
+    overflow-wrap: anywhere;
+  }
+  td:first-child {
+    width: 40px;
+    font-size: 16px;
   }
   .rank-img-wrap {
     height: clamp(230px, 66vw, 380px);
