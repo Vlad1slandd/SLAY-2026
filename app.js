@@ -297,23 +297,7 @@ function toggleDrawer() {
 function go(p, anchor = '') {
   closeDrawer();
   page = p;
-  async function initApp() {
   render();
-  if (location.protocol === 'file:') return;
-  try {
-    const res = await apiCall('public', currentUser ? { user: currentUser } : null, 'GET');
-    if (res?.ok && res.data) {
-      serverMode = true;
-      applyServerData(res.data, currentUser || '');
-      if (page === 'home' || page === 'results') render();
-    }
-  } catch {
-    // Fallback to localStorage on static hosts (GitHub Pages / file://)
-    serverMode = false;
-  }
-}
-
-initApp();
   if (anchor) {
     requestAnimationFrame(() => {
       document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth' });
@@ -1534,19 +1518,21 @@ window.addEventListener(
 );
 
 async function initApp() {
-  render();
-  if (location.protocol === 'file:') return;
-  try {
-    const res = await apiCall('public', currentUser ? { user: currentUser } : null, 'GET');
-    if (res?.ok && res.data) {
-      serverMode = true;
-      applyServerData(res.data, currentUser || '');
-      if (page === 'home' || page === 'results') render();
+  if (location.protocol !== 'file:') {
+    try {
+      const res = await Promise.race([
+        apiCall('public', currentUser ? { user: currentUser } : null, 'GET'),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
+      ]);
+      if (res?.ok && res.data) {
+        serverMode = true;
+        applyServerData(res.data, currentUser || '');
+      }
+    } catch {
+      serverMode = false;
     }
-  } catch {
-    // Fallback to localStorage on static hosts (GitHub Pages / file://)
-    serverMode = false;
   }
+  render();
 }
 
 initApp();
